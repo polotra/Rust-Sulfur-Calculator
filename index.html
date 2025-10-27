@@ -1,0 +1,225 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rust Sulfur Calculator | Polotra</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+
+:root {
+  --bg1:#010a07; --bg2:#021511;
+  --accent:#00ff80; --text:#ccffea; --slot-bg:#052015;
+}
+
+body {
+  margin:0; font-family:"Orbitron",sans-serif;
+  background: radial-gradient(circle at top, var(--bg2), var(--bg1));
+  color:var(--text); overflow-x:hidden;
+}
+
+h1{text-align:center;color:var(--accent);text-shadow:0 0 15px rgba(0,255,100,0.7);margin:20px 0;}
+
+.navbar {display:flex;justify-content:center;gap:20px;flex-wrap:wrap;}
+.navbar button {
+  background: rgba(0,255,120,0.1); border:1px solid rgba(0,255,120,0.4);
+  border-radius:6px; padding:8px 16px; color:var(--accent); font-weight:bold; cursor:pointer; transition:0.2s;
+}
+.navbar button.active, .navbar button:hover {background: var(--accent); color:#001c10; box-shadow:0 0 10px rgba(0,255,120,0.4);}
+
+.container {display:none; justify-content:center; flex-wrap:wrap; gap:30px; padding:20px;}
+.container.active {display:flex;}
+
+.panel {
+  background: linear-gradient(180deg,#021a12 0%,#010a07 100%);
+  border:1px solid rgba(0,255,120,0.3); border-radius:10px;
+  padding:16px 20px; box-shadow:0 0 20px rgba(0,255,100,0.05);
+}
+
+.inventory, .items {display:grid; grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); gap:10px;}
+.slot, .item {
+  background:var(--slot-bg); border:1px solid rgba(0,255,120,0.2); border-radius:8px;
+  text-align:center; padding:12px; cursor:pointer; position:relative; transition:0.2s, transform 0.2s;
+  min-width:90px; min-height:90px;
+}
+.slot:hover, .item:hover {border-color:var(--accent); box-shadow:0 0 10px rgba(0,255,100,0.3); transform: scale(1.05);}
+.slot img, .item img {width:64px; height:64px; object-fit:contain; filter: drop-shadow(0 0 4px rgba(0,255,120,0.4)); transition: transform 0.2s;}
+.item:hover img {transform: scale(1.15);}
+
+.count {position:absolute; bottom:4px; right:6px; background:rgba(0,255,100,0.15); border:1px solid rgba(0,255,100,0.3); color:#dff; font-size:11px; padding:2px 5px; border-radius:4px;}
+.summary {margin-top:10px; background:rgba(0,255,120,0.05); border:1px solid rgba(0,255,120,0.2); padding:10px; border-radius:8px; text-align:center;}
+.summary b {color:var(--accent); text-shadow:0 0 10px rgba(0,255,120,0.7); font-size:18px;}
+
+.progress {background:rgba(0,255,100,0.1); border-radius:6px; overflow:hidden; height:14px; margin-top:8px;}
+.progress-bar {background: linear-gradient(90deg,#00ff80,#00cc66); height:100%; width:0%; transition: width 0.4s ease; box-shadow:0 0 10px rgba(0,255,120,0.5);}
+
+button.action {background:var(--accent); color:#011a11; border:none; border-radius:6px; padding:8px 14px; cursor:pointer; font-weight:700; margin-top:10px; transition:0.2s, transform 0.1s;}
+button.action:active {transform: scale(0.95);}
+
+.footer {text-align:center; color:#00ff80; margin:20px 0; font-size:13px; text-shadow:0 0 8px rgba(0,255,120,0.6);}
+.subtitle {font-size:14px;color:#aaffcc;margin-top:2px;}
+</style>
+</head>
+<body>
+<h1>☣ RUST SULFUR CALCULATOR ☣</h1>
+<div class="navbar">
+  <button class="active" data-tab="safe">GÜVENLİ BÖLGE<br><span class="subtitle">(Safe Zone)</span></button>
+  <button data-tab="wild">TEHLİKELİ BÖLGE<br><span class="subtitle">(Danger Zone)</span></button>
+</div>
+
+<div id="safe" class="container active">
+  <div class="panel" style="width:480px;">
+    <h3>GÜVENLİ BÖLGE DÖNÜŞTÜRME<br><span class="subtitle">(Safe Zone Transformation)</span></h3>
+    <div class="inventory" id="invSafe"></div>
+    <div class="summary">
+      TOPLAM SÜLFÜR<br><span class="subtitle">(TOTAL SULFUR)</span>: <b id="sulfurSafe">0</b>
+      <div class="progress"><div class="progress-bar" id="barSafe"></div></div>
+    </div>
+    <div style="text-align:center;"><button class="action" onclick="clearInv('safe')">TEMİZLE<br><span class="subtitle">(Clear)</span></button></div>
+  </div>
+  <div class="panel" style="width:420px;">
+    <h3>ÖĞE LİSTESİ<br><span class="subtitle">(Item List)</span></h3>
+    <div class="items" id="listSafe"></div>
+  </div>
+</div>
+
+<div id="wild" class="container">
+  <div class="panel" style="width:480px;">
+    <h3>TEHLİKELİ BÖLGE BOZDURMA (%75)<br><span class="subtitle">(Danger Zone Transformation 75%)</span></h3>
+    <div class="inventory" id="invWild"></div>
+    <div class="summary">
+      TOPLAM SÜLFÜR<br><span class="subtitle">(TOTAL SULFUR)</span>: <b id="sulfurWild">0</b>
+      <div class="progress"><div class="progress-bar" id="barWild"></div></div>
+    </div>
+    <div style="text-align:center;"><button class="action" onclick="clearInv('wild')">TEMİZLE<br><span class="subtitle">(Clear)</span></button></div>
+  </div>
+  <div class="panel" style="width:420px;">
+    <h3>ÖĞE LİSTESİ<br><span class="subtitle">(Item List)</span></h3>
+    <div class="items" id="listWild"></div>
+  </div>
+</div>
+
+<div class="footer">Developed by <b>Polotra</b> | Rust Fan Project</div>
+
+<script>
+const ITEMS = [
+  {id:'smoke',name:'Smoke Grenade',icon:'images/smoke.png',sulfur:25},
+  {id:'c4',name:'Timed Explosive Charge',icon:'images/c4.png',sulfur:2200},
+  {id:'rocket',name:'Rocket',icon:'images/rocket.png',sulfur:1400},
+  {id:'satchel',name:'Satchel Charge',icon:'images/satchel.png',sulfur:480},
+  {id:'f1',name:'F1 Grenade',icon:'images/f1.png',sulfur:60},
+  {id:'gunpowder',name:'Gunpowder',icon:'images/gunpowder.png',sulfur:40},
+  {id:'sulfur_ore',name:'Sulfur Ore',icon:'images/sulfur_ore.png',sulfur:1},
+];
+
+const INV_SIZE = 16;
+let invSafe = Array(INV_SIZE).fill(null);
+let invWild = Array(INV_SIZE).fill(null);
+
+function saveInv(type){
+  localStorage.setItem(`rust_${type}`, JSON.stringify(type==='safe'?invSafe:invWild));
+}
+function loadInv(){
+  if(localStorage.getItem('rust_safe')) invSafe = JSON.parse(localStorage.getItem('rust_safe'));
+  if(localStorage.getItem('rust_wild')) invWild = JSON.parse(localStorage.getItem('rust_wild'));
+}
+
+function clearInv(type){
+  if(confirm('Envanteri sıfırlamak istiyor musun? (Do you want to clear inventory?)')){
+    if(type==='safe') invSafe.fill(null);
+    else invWild.fill(null);
+    render(type);
+    saveInv(type);
+  }
+}
+
+function addItem(type,item){
+  let inv = type==='safe'?invSafe:invWild;
+  
+  let count = parseInt(prompt(`Kaç adet "${item.name}" eklemek istiyorsun? (How many "${item.name}" do you want to add?)`, "1"));
+  if(isNaN(count) || count < 1) return;
+
+  for(let i=0;i<INV_SIZE;i++){
+    if(!inv[i]){
+      inv[i]={...item,count:count};
+      break;
+    } else if(inv[i].id===item.id){
+      inv[i].count += count;
+      break;
+    }
+  }
+  render(type);
+  saveInv(type);
+}
+
+function removeItem(type,index){
+  let inv = type==='safe'?invSafe:invWild;
+  inv[index]=null;
+  render(type);
+  saveInv(type);
+}
+
+function calcSulfur(inv,type){
+  let total = 0;
+  inv.forEach(it=>{
+    if(it) total+= it.sulfur*it.count;
+  });
+  if(type==='wild') total = Math.floor(total*0.75);
+  return total;
+}
+
+function formatNumber(num){
+  return num.toLocaleString('en-US'); // 1,000 / 1,200 gibi
+}
+
+function render(type){
+  let inv = type==='safe'?invSafe:invWild;
+  let invEl = document.getElementById(type==='safe'?'invSafe':'invWild');
+  let listEl = document.getElementById(type==='safe'?'listSafe':'listWild');
+  let totalEl = document.getElementById(type==='safe'?'sulfurSafe':'sulfurWild');
+  let barEl = document.getElementById(type==='safe'?'barSafe':'barWild');
+
+  // Inventory
+  invEl.innerHTML='';
+  inv.forEach((it,i)=>{
+    let slot = document.createElement('div'); slot.className='slot';
+    if(it){
+      slot.innerHTML=`<img src="${it.icon}"><div class="count">${it.count}</div>`;
+      slot.onclick=()=> removeItem(type,i);
+    }
+    invEl.appendChild(slot);
+  });
+
+  // Items list
+  listEl.innerHTML='';
+  ITEMS.forEach(it=>{
+    let item = document.createElement('div'); item.className='item';
+    item.innerHTML=`<img src="${it.icon}"><div>${it.name}</div>`;
+    item.onclick=()=> addItem(type,it);
+    listEl.appendChild(item);
+  });
+
+  // Summary
+  let total = calcSulfur(inv,type);
+  totalEl.innerText = formatNumber(total);
+
+  let percent = Math.min(total/5000*100,100);
+  barEl.style.width = percent+'%';
+}
+
+// Tab switch
+document.querySelectorAll('.navbar button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.navbar button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.container').forEach(c=>c.classList.remove('active'));
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+loadInv();
+render('safe');
+render('wild');
+</script>
+</body>
+</html>
